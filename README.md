@@ -10,6 +10,16 @@ The original brief is not included in this repository.
 | C. Playwright Agent | [`tests/agent/`](tests/agent) · [`specs/`](specs) · [`docs/agent-prompts.md`](docs/agent-prompts.md) |
 | D. Playwright API (GraphQL) | [`tests/api/`](tests/api) |
 
+## Notes from me
+
+The login page uses Cloudflare Turnstile, and I couldn't get any of my automated browsers past it, even after manually ticking the checkbox. Rather than trying to bypass the CAPTCHA, I decided to use a session exported from my regular Chrome browser for tests that require login. The downside is that the session eventually expires, so those tests are skipped when the session is no longer valid.
+
+One issue I didn't expect to find was on mobile. When I tapped the like button around four times quickly, the UI showed it as unliked, even though the server had actually saved the like. I only managed to reproduce this once, so I reported it as BUG-07 with that limitation noted.
+
+I also made a mistake while exploring the app. I had a manual script that I thought would prevent any write actions, but it ended up posting three comments using my account, including two empty ones. I deleted them about 20 minutes later and mentioned what happened in the bug report. After that, I changed the guard so that all write actions are blocked by default.
+
+If I had more time, I'd refactor the Playwright Agent specs into page objects, similar to what I did in Task B. I'd also spend more time investigating BUG-07 to understand why it only happens occasionally.
+
 ## Setup
 
 Requirements: Node.js 18+ (tested on 24), about 1 GB RAM free per worker.
