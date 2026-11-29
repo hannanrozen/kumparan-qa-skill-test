@@ -1,7 +1,7 @@
 # kumparan QA Engineer Skill Test
 
 Manual test design and Playwright automation (TypeScript) for **kumparan.com** on desktop and mobile, plus GraphQL API tests.
-The brief is in [`Requirements/`](Requirements/).
+The original brief is not included in this repository.
 
 | Task | Deliverable |
 |---|---|
@@ -23,10 +23,11 @@ npx playwright install chromium
 
 kumparan protects login with Cloudflare Turnstile. It is invisible in a normal browser but rejects automated browsers even when a human ticks it, so the session is imported from your own Chrome (never bypassed):
 
-1. Log in to kumparan.com in your everyday Chrome.
-2. DevTools → Network → filter **Doc** → reload → right-click the `kumparan.com` request → **Copy → Copy as cURL (bash)**.
-3. Paste into `.auth/curl-doc.txt` (git-ignored, treat it like a password).
-4. `node scripts/import-session.mjs` → writes `.auth/user.json` and verifies login on desktop + mobile.
+1. Copy `test-data/accounts.example.json` to `test-data/accounts.json` and fill in your account (git-ignored).
+2. Log in to kumparan.com in your everyday Chrome.
+3. DevTools → Network → filter **Doc** → reload → right-click the `kumparan.com` request → **Copy → Copy as cURL (bash)**.
+4. Paste into `.auth/curl-doc.txt` (git-ignored, treat it like a password).
+5. `node scripts/import-session.mjs` → writes `.auth/user.json` and verifies login on desktop + mobile.
 
 Logged-in tests check the session with the server first and **skip** with a message when it is missing or expired.
 Tokens expire/rotate: re-export right before a logged-in run. `npm run auth:save` (headed) remains for environments without Turnstile.
@@ -74,4 +75,5 @@ python3 scripts/build_test_cases.py     # needs openpyxl
 ```bash
 node scripts/capture-evidence.mjs       # BUG-01, BUG-02 screenshots
 node scripts/repro-bug-03.mjs           # BUG-03 reproduction
+node scripts/probe-mobile-guest.mjs     # mobile guest checks: AUTH-17, SRC-04, SRC-05, NAV-05
 ```
