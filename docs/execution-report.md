@@ -40,9 +40,9 @@ From `test-cases.xlsx` (54 cases, 20 P1 / 21 P2 / 13 P3), updated 29 Nov 2026:
 
 | Status | Desktop | Mobile |
 |---|---|---|
-| Pass | 46 | 45 |
+| Pass | 46 | 47 |
 | Fail | 6 | 7 |
-| Not Run | 0 | 2 |
+| Not Run | 0 | 0 |
 | N/A for platform | 2 | 0 |
 
 **Run on 29 Nov:**
@@ -50,7 +50,7 @@ From `test-cases.xlsx` (54 cases, 20 P1 / 21 P2 / 13 P3), updated 29 Nov 2026:
 - Mobile, guest probes (`scripts/probe-mobile-guest.mjs`, Pixel 7): AUTH-17 and NAV-05 pass. SRC-04 fails (mobile variant of BUG-03) and SRC-05 fails (OBS-02).
 - Mobile, logged in (`scripts/probe-mobile-session.mjs`, session imported from the tester's Chrome): AUTH-12 and AUTH-13 pass. ART-12 fails (BUG-07). The leftover like from the desktop ART-12 run was removed in the same probe.
 
-**Not Run (mobile, 2):** AUTH-09 and AUTH-09B. Both submit the login form, which needs a person to pass Cloudflare Turnstile on the mobile site. Desktop passed for both, and the login form and its messages come from the same backend (`auth-v4.kumparan.com/user/login`).
+- Mobile, manually in Chrome device mode on m.kumparan.com (https://jam.dev/c/0510a39f-5dc1-4c96-98ce-fea4939127a9): AUTH-09 and AUTH-09B pass. Both return 401 with "email atau password salah. silakan coba lagi", the same message as on desktop.
 
 **N/A (desktop, 2):** SHR-03 (Instagram and "more" share icons exist on mobile only) and NAV-04 (desktop has no burger sidebar).
 
@@ -78,7 +78,7 @@ Details and evidence: [`bug-report.md`](bug-report.md), [`evidence/`](evidence).
 
 | Criterion | Status |
 |---|---|
-| 100% P1 executed on desktop and mobile | Partial: Desktop 20/20. Mobile 18/20: AUTH-09 and AUTH-09B need a person to pass Turnstile on the mobile site |
+| 100% P1 executed on desktop and mobile | Met: 20/20 on desktop and 20/20 on mobile |
 | ≥ 90% P2 executed | Met |
 | No open Critical/High on P1 flows | Met: none (highest is Medium: BUG-01, BUG-02, BUG-04) |
 | Every failure has a defect report | Met |
