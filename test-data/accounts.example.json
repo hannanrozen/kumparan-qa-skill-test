@@ -1,0 +1,4 @@
+{
+  "valid": { "email": "your.account@example.com", "password": "your-password" },
+  "invalid": { "unregisteredEmail": "not.registered.qa@example.com", "wrongPassword": "WrongPass123" }
+}

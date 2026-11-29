@@ -1,0 +1,24 @@
+{
+  "name": "kumparan-qa-skill-test",
+  "version": "1.0.0",
+  "private": true,
+  "description": "kumparan QA Engineer skill test: manual test design, Playwright web (desktop & mobile), Playwright Agent, GraphQL API tests",
+  "scripts": {
+    "test": "playwright test --project=desktop-chrome --project=mobile-android --project=mobile-iphone --project=api",
+    "test:web": "playwright test --project=desktop-chrome --project=mobile-android --project=mobile-iphone",
+    "test:desktop": "playwright test --project=desktop-chrome",
+    "test:mobile": "playwright test --project=mobile-android --project=mobile-iphone",
+    "test:agent": "playwright test --project=agent-desktop --project=agent-mobile",
+    "test:api": "playwright test --project=api",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "auth:save": "playwright test --project=auth-save",
+    "test:logout": "playwright test --project=logout"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "dotenv": "^18.0.10",
+    "typescript": "^7.0.2"
+  }
+}

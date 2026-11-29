@@ -1,0 +1,24 @@
+{
+  "fallbackArticlePath": "/kumparannews/ingin-perang-ukraina-selesai-trump-minta-putin-stop-agresi-ke-eropa-28eaA8TmQbO",
+  "searchKeyword": "indonesia",
+  "searchNoResultKeyword": "zzqqxxnotexist9981",
+  "notFoundPath": "/kumparannews/artikel-tidak-ada-qa-00000000000",
+  "reportReasons": [
+    "Spam, Komersial, atau Iklan",
+    "Memiliki unsur pornografi",
+    "Membahayakan atau menjurus tindakan berbahaya",
+    "Mengandung konten kekerasan",
+    "Menyinggung SARA",
+    "Lainnya"
+  ],
+  "reportOtherMaxLength": 80,
+  "messages": {
+    "required": "Tidak boleh kosong",
+    "emailFormat": "Harus diisi dengan format email",
+    "passwordMin": "Minimal 8 karakter",
+    "copySuccess": "URL berhasil disalin",
+    "notFound": "Maaf, halaman tidak ditemukan",
+    "searchEmpty": "Story tidak ditemukan",
+    "noComment": "Belum ada komentar"
+  }
+}

@@ -1,0 +1,13 @@
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.auth/
+.explore/
+test-data/accounts.json
+.env
+.tokensave/
+.claude/settings.local.json
+.playwright-mcp/
+Requirements/
