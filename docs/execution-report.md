@@ -40,16 +40,17 @@ From `test-cases.xlsx` (54 cases, 20 P1 / 21 P2 / 13 P3), updated 29 Nov 2026:
 
 | Status | Desktop | Mobile |
 |---|---|---|
-| Pass | 46 | 43 |
-| Fail | 6 | 6 |
-| Not Run | 0 | 5 |
+| Pass | 46 | 45 |
+| Fail | 6 | 7 |
+| Not Run | 0 | 2 |
 | N/A for platform | 2 | 0 |
 
 **Run on 29 Nov:**
 - Desktop, manually in the tester's Chrome (https://jam.dev/c/667c5e05-2734-4176-b415-7055ccdf7324): AUTH-09, AUTH-09B, AUTH-12, AUTH-13, ART-11 and ART-12 pass, and SRC-05 still fails (OBS-02). ART-12 also produced OBS-05.
 - Mobile, guest probes (`scripts/probe-mobile-guest.mjs`, Pixel 7): AUTH-17 and NAV-05 pass. SRC-04 fails (mobile variant of BUG-03) and SRC-05 fails (OBS-02).
+- Mobile, logged in (`scripts/probe-mobile-session.mjs`, session imported from the tester's Chrome): AUTH-12 and AUTH-13 pass. ART-12 fails (BUG-07). The leftover like from the desktop ART-12 run was removed in the same probe.
 
-**Not Run (mobile, 5):** AUTH-09, AUTH-09B, AUTH-12, AUTH-13 and ART-12. All five need a logged-in account on a phone, and the login needs a human to pass Turnstile. The imported automation session expired after the desktop logout test, so they cannot be automated now.
+**Not Run (mobile, 2):** AUTH-09 and AUTH-09B. Both submit the login form, which needs a person to pass Cloudflare Turnstile on the mobile site. Desktop passed for both, and the login form and its messages come from the same backend (`auth-v4.kumparan.com/user/login`).
 
 **N/A (desktop, 2):** SHR-03 (Instagram and "more" share icons exist on mobile only) and NAV-04 (desktop has no burger sidebar).
 
@@ -63,6 +64,7 @@ From `test-cases.xlsx` (54 cases, 20 P1 / 21 P2 / 13 P3), updated 29 Nov 2026:
 | BUG-04 | Medium | Empty/whitespace comments are accepted and published (found during an incident, see bug report) |
 | BUG-05 | Low | Header logo does nothing on channel pages (found by Task C agent) |
 | BUG-06 | Low | Report page for an unknown story stays blank, no 404 (found by Task C agent) |
+| BUG-07 | Low | Rapid like taps on mobile: button shows unliked, server keeps the like (seen once) |
 | OBS-05 | Low | Rapid like/unlike clicks send duplicate mutations (no debounce); final state stays consistent |
 | OBS-04 | Low | Deleted comments still counted, with named placeholders |
 | OBS-01 | Low/UX | Guest learns about login only after writing a comment |
@@ -76,7 +78,7 @@ Details and evidence: [`bug-report.md`](bug-report.md), [`evidence/`](evidence).
 
 | Criterion | Status |
 |---|---|
-| 100% P1 executed on desktop and mobile | Partial: Desktop 20/20. Mobile 17/20: AUTH-09, AUTH-09B and AUTH-12 need a phone with a logged-in account |
+| 100% P1 executed on desktop and mobile | Partial: Desktop 20/20. Mobile 18/20: AUTH-09 and AUTH-09B need a person to pass Turnstile on the mobile site |
 | ≥ 90% P2 executed | Met |
 | No open Critical/High on P1 flows | Met: none (highest is Medium: BUG-01, BUG-02, BUG-04) |
 | Every failure has a defect report | Met |

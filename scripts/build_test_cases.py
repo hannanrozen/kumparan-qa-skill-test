@@ -82,12 +82,12 @@ TC = [
      "Logged in", "-",
      "1. Open profile menu\n2. Click Keluar",
      "Header shows 'Masuk' again; like/comment now require login",
-     "Manual + logout.spec.ts (on demand)", PASS, NR, "Desktop 29 Nov: Keluar logs out, header shows Masuk again (jam.dev/c/667c5e05-2734-4176-b415-7055ccdf7324 2:14). Mobile pending: needs login on a phone"),
+     "Manual + logout.spec.ts (on demand)", PASS, PASS, "Desktop 29 Nov: Keluar logs out, header shows Masuk again (jam.dev/c/667c5e05-2734-4176-b415-7055ccdf7324 2:14). Mobile 29 Nov: Keluar in the sidebar, sidebar shows Masuk again (scripts/probe-mobile-session.mjs, docs/evidence/AUTH-12-mobile-logged-out.png)"),
     ("AUTH-13", "Authentication", "Browser Back after logout does not restore the session", "Authorization / State", "Both", "P2",
      "Just logged out", "-",
      "1. Log out\n2. Press browser Back\n3. Try to like an article",
      "User remains a guest; like redirects to login",
-     "Manual", PASS, NR, "Desktop 29 Nov: after logout + Back, like sends CreateLike -> Unauthenticated and redirects to /login; no token refresh (jam.dev/c/667c5e05-2734-4176-b415-7055ccdf7324 4:07-4:24). Mobile pending: needs login on a phone"),
+     "Manual", PASS, PASS, "Desktop 29 Nov: after logout + Back, like sends CreateLike -> Unauthenticated and redirects to /login (jam.dev/c/667c5e05-2734-4176-b415-7055ccdf7324 4:07-4:24). Mobile 29 Nov: same, like redirects to m.kumparan.com/login (probe)"),
     ("AUTH-15", "Authentication", "'Lupa Password' opens the reset page", "Positive", "Both", "P3",
      "Guest on /login", "-", "1. Click 'Lupa Password'", "URL is /forgot-password",
      "Auto: login.spec.ts", PASS, PASS, ""),
@@ -131,7 +131,7 @@ TC = [
     ("ART-12", "Article", "Rapid double-click on like", "Exploratory / Boundary", "Both", "P3",
      "Logged in", "-", "1. Double-click like quickly",
      "Final state is consistent (liked or not) and the count changes by at most 1",
-     "Manual (exploratory)", PASS, NR, "Desktop 29 Nov: final state matches the last click, but 4 quick clicks sent 6 mutations incl. Unlike twice and CreateLike twice in a row (OBS-05, jam.dev/c/667c5e05-2734-4176-b415-7055ccdf7324 3:40-4:02). Mobile pending: needs login on a phone"),
+     "Manual (exploratory)", PASS, FAIL, "BUG-07. Mobile 29 Nov: 4 quick taps sent CreateLike/Unlike x2, UI ended unliked but after reload the story was liked (count 0 -> 1); like reverted. Desktop: final state matched the last click but sent duplicate mutations (OBS-05)"),
 
     # ---------------- Share ----------------
     ("SHR-01", "Share", "Copy link shows confirmation and copies the article URL", "Positive", "Both", "P2",

@@ -76,4 +76,5 @@ python3 scripts/build_test_cases.py     # needs openpyxl
 node scripts/capture-evidence.mjs       # BUG-01, BUG-02 screenshots
 node scripts/repro-bug-03.mjs           # BUG-03 reproduction
 node scripts/probe-mobile-guest.mjs     # mobile guest checks: AUTH-17, SRC-04, SRC-05, NAV-05
+node scripts/probe-mobile-session.mjs   # mobile logged-in checks: ART-12, AUTH-12, AUTH-13 (logs out at the end)
 ```

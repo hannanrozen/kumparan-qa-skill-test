@@ -13,6 +13,7 @@ Evidence: `docs/evidence/` (screenshots) and the Playwright HTML report (`npx pl
 | BUG-06 | Report page for an unknown story stays blank instead of showing "not found" | Low | P3 | Desktop | Open | AG-404-03 (Task C) |
 | OBS-01 | Guest can type a whole comment and only learns about login after pressing send | Low (UX) | P3 | Desktop + Mobile | Suggestion | CMT-04 |
 | OBS-02 | Whitespace-only search keyword is not trimmed | Low | P3 | Desktop + Mobile | Suggestion | SRC-05 |
+| BUG-07 | Rapid like taps on mobile leave the story liked while the button shows unliked | Low | P3 | Mobile | Open (seen once) | ART-12 (probe) |
 | OBS-05 | Rapid like/unlike clicks send duplicate mutations | Low | P3 | Desktop | Suggestion | ART-12 (manual) |
 | OBS-04 | Deleted comments stay in the counter and as named "Komentar dihapus" placeholders | Low | P3 | Desktop + Mobile | Suggestion | - |
 | OBS-03 | Default headless user agent is served markup without `data-qa-id` | Info (test infra) | - | All | Workaround in config | - |
@@ -120,6 +121,24 @@ This breaks the brief's "do not submit comments" rule, so it is reported openly.
 **Expected:** The not-found page ("Maaf, halaman tidak ditemukan") with status 404, as shown for an unknown article URL.
 
 **Evidence:** Jam recording https://jam.dev/c/0116a0be-dc37-4eea-90ea-cb1f01a3a5d1 (from about 4:57).
+
+---
+
+## BUG-07: Rapid like taps on mobile leave the story liked while the button shows unliked
+
+**Severity:** Low. The reader sees the opposite of the saved state and the like count is off by one.
+**Found in:** ART-12 on m.kumparan.com (Pixel 7, logged in), 29 Nov 2026, `scripts/probe-mobile-session.mjs`.
+
+**Steps to reproduce**
+1. Log in on m.kumparan.com and open an article you have not liked.
+2. Tap the like button 4 times as fast as possible.
+3. Note the button state, then reload the page.
+
+**Actual:** 4 requests went out (CreateLike, Unlike, CreateLike, Unlike) and the button ended unliked, matching 4 taps. After reload the story was liked and the count had gone from 0 to 1, so the server applied the requests in a different order than they were sent.
+**Expected:** after reload the state matches what the button showed (unliked, count 0).
+
+**Evidence:** probe output above (article `/kumparannews/satgas-prr-akselerasi-...-28fUDv5Y9wb`); the like was reverted afterwards.
+**Note:** seen once. The probe ends with the logout test, which ends the session, so it was not repeated. On desktop the same rapid clicking ended consistent (OBS-05), which points to request ordering rather than a fixed defect. Suggested fix is the same as OBS-05: ignore taps while a like request is in flight.
 
 ---
 
