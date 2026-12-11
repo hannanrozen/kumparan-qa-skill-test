@@ -25,7 +25,8 @@ test('save authenticated session', async ({ page }) => {
   await login.submit.click({ timeout: 10 * 60_000 }).catch(() => {});
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 60_000 });
 
-  await expect(page.getByTestId('hd-login')).toHaveCount(0);
+  // guest header shows a "Masuk" link; it disappears once the session is active
+  await expect(page.locator('header').getByRole('link', { name: 'Masuk', exact: true })).toHaveCount(0, { timeout: 30_000 });
   await page.context().storageState({ path: AUTH_FILE });
   console.log(`Session saved to ${AUTH_FILE}`);
 });

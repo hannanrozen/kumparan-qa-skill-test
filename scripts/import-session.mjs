@@ -32,7 +32,9 @@ function cookiesFromCurl(text) {
 }
 
 // Merge every .auth/curl*.txt (e.g. curl.txt from a GraphQL call + curl-doc.txt from the page request).
-const curlFiles = fs.readdirSync('.auth').filter((f) => /^curl.*\.txt$/.test(f)).map((f) => `.auth/${f}`);
+// Oldest first, so cookies from the most recently pasted file win when names repeat (stale exports never override fresh ones).
+const curlFiles = fs.readdirSync('.auth').filter((f) => /^curl.*\.txt$/.test(f)).map((f) => `.auth/${f}`)
+  .sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs);
 const fromCurl = curlFiles.flatMap((f) => {
   try { return cookiesFromCurl(fs.readFileSync(f, 'utf8')); } catch { return []; }
 });

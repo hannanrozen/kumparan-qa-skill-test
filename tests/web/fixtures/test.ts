@@ -1,4 +1,4 @@
-import { test as base, expect, request as apiRequest } from '@playwright/test';
+import { test as base, devices, expect } from '@playwright/test';
 import webData from '../../../test-data/web.json';
 import { ArticlePage, CommentPage, HomePage, LoginPage, ReportPage, SearchPage } from '../pages';
 
@@ -12,6 +12,9 @@ const BLOCKED_HOSTS = [
   'connect.facebook', 'criteo', 'taboola', 'outbrain', 'adnxs', 'amazon-adsystem', 'scorecardresearch',
   'teads', 'smartadserver', 'pubmatic', 'rubiconproject', 'openx', 'tiktok', 'hotjar', 'clarity.ms',
 ];
+
+/** kumparan's own telemetry endpoints (POST-only, no user content). */
+const TELEMETRY_HOST = /^(sentry|un|ktracker)\.kumparan\.com$/;
 
 type Options = {
   /** Let kumparan GraphQL mutations through. Only the like/unlike state test enables this. */
@@ -27,7 +30,7 @@ type PageFixtures = {
   comment: CommentPage;
   report: ReportPage;
   search: SearchPage;
-  /** kumparan GraphQL write operations (CreateX, UpdateX, DeleteX...) seen in this test, with the server's error code. */
+  /** kumparan GraphQL write operations (CreateComment, createReaction, DeleteX...) seen in this test, with the server's error code. */
   writeAttempts: { operation: string; errorCode: string | null }[];
   /** Records URLs passed to window.open instead of opening external sites (share buttons). */
   openedUrls: () => Promise<string[]>;
@@ -42,6 +45,23 @@ export const test = base.extend<Options & PageFixtures & { blockThirdParty: void
   allowMutations: [false, { option: true }],
 
   /**
+   * kumparan intermittently answers 5xx ("Aku memperbaiki diri dulu ya") for a few seconds.
+   * page.goto retries such answers twice so one blip does not fail a whole test.
+   */
+  page: async ({ page }, use) => {
+    const goto = page.goto.bind(page);
+    page.goto = async (url, options) => {
+      let response = await goto(url, options);
+      for (let attempt = 0; attempt < 2 && (response?.status() ?? 200) >= 500; attempt++) {
+        await page.waitForTimeout(3_000);
+        response = await goto(url, options);
+      }
+      return response;
+    };
+    await use(page);
+  },
+
+  /**
    * Safety net for the "never submit comments/reports" rule. Deny-by-default: every non-GET request
    * to a kumparan host is aborted unless it is a GraphQL read whose operations are all queries.
    * (A keyword match on "mutation" was NOT enough: the comment write does not use that shape.)
@@ -53,7 +73,10 @@ export const test = base.extend<Options & PageFixtures & { blockThirdParty: void
         (url) => url.hostname.endsWith('kumparan.com'),
         async (route) => {
           const req = route.request();
-          if (allowMutations || ['GET', 'HEAD', 'OPTIONS'].includes(req.method())) return route.fallback();
+          if (['GET', 'HEAD', 'OPTIONS'].includes(req.method())) return route.fallback();
+          // first-party telemetry (error reporting, page-view tracking) is not user content: drop it quietly
+          if (TELEMETRY_HOST.test(new URL(req.url()).hostname)) return route.abort();
+          if (allowMutations) return route.fallback();
           const body = req.postData() ?? '';
           let isReadOnlyGraphQL = false;
           try {
@@ -111,26 +134,27 @@ export const test = base.extend<Options & PageFixtures & { blockThirdParty: void
   ],
 
   articlePath: [
-    async ({}, use, workerInfo) => {
+    async ({ browser }, use, workerInfo) => {
       let path = webData.fallbackArticlePath;
-      // Each device project gets a different story so logged-in state changes (like) never collide
+      // Each device project gets a different story so logged-in state changes (reactions) never collide
       // when desktop and mobile run in parallel with the same account.
       const projectIndex = Math.max(0, workerInfo.config.projects.findIndex((p) => p.name === workerInfo.project.name));
-      const ctx = await apiRequest.newContext({
-        baseURL: 'https://kumparan.com',
-        extraHTTPHeaders: {
-          'user-agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        },
-      });
+      // The channel page is rendered client-side since the December 2026 redesign, so read the links
+      // from a real (desktop) browser page instead of the raw HTML.
+      const ctx = await browser.newContext({ ...devices['Desktop Chrome'] });
       try {
-        const html = await (await ctx.get('/kumparannews')).text();
-        const links = [...new Set([...html.matchAll(/href="(\/kumparannews\/[a-z0-9-]+-[0-9A-Za-z]{11})"/g)].map((m) => m[1]))];
+        await ctx.route((url) => BLOCKED_HOSTS.some((h) => url.hostname.includes(h)), (route) => route.abort());
+        const page = await ctx.newPage();
+        await page.goto('https://kumparan.com/kumparannews', { waitUntil: 'load' });
+        await page.locator('a[href^="/kumparannews/"]').first().waitFor({ timeout: 15_000 });
+        const hrefs = await page.$$eval('a[href^="/kumparannews/"]', (as) => as.map((a) => a.getAttribute('href') ?? ''));
+        // regular text stories only: photo/video stories have a different layout
+        const links = [...new Set(hrefs)].filter((h) => /\/kumparannews\/[a-z0-9-]+-[0-9A-Za-z]{11}$/.test(h) && !/\/(foto|video)-/.test(h));
         if (links.length) path = links[projectIndex % links.length];
       } catch {
         /* keep fallback */
       } finally {
-        await ctx.dispose();
+        await ctx.close();
       }
       await use(path);
     },
@@ -149,7 +173,7 @@ export const test = base.extend<Options & PageFixtures & { blockThirdParty: void
     page.on('response', async (res) => {
       const req = res.request();
       if (req.method() !== 'POST' || !/graphql/.test(req.url())) return;
-      const op = (req.postData() ?? '').match(/"operationName"\s*:\s*"((?:Create|Update|Delete|Add|Remove|Submit|Post)\w*)"/)?.[1];
+      const op = (req.postData() ?? '').match(/"operationName"\s*:\s*"((?:create|update|delete|add|remove|submit|post)\w*)"/i)?.[1];
       if (!op) return;
       const body = await res.json().catch(() => null);
       const errors = [body].flat().flatMap((b: any) => b?.errors ?? []);

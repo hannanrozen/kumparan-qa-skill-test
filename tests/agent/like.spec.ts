@@ -1,39 +1,34 @@
 // spec: specs/kumparan-reader.plan.md
 // seed: tests/agent/seed.spec.ts
+import type { Page } from '@playwright/test';
 import { test, expect } from '../web/fixtures/test';
 
-test.describe('Like (guest)', () => {
+// The Dec 2026 redesign replaced the like button + counter with an emoji reaction picker
+// (first emoji ❤️ = reactionType LIKE). File name kept so the plan/test mapping stays stable.
+const react = async (page: Page) => {
+  await page.getByTestId('share-container').locator('button:has([data-qa-id="add-emoji"])').click();
+  await expect(page.getByTestId('reaction-popup-container')).toBeVisible();
+  await page.getByTestId('reaction-popup-container').getByRole('button').first().click();
+};
+
+test.describe('Reaction (guest)', () => {
   test.skip(({ isMobile }) => isMobile, 'desktop suite: runs on agent-desktop only');
-  // The guest like must reach the server to be rejected, so the write guard is off here.
+  // The guest reaction must reach the server to be rejected, so the write guard is off here.
   test.use({ allowMutations: true });
 
-  test('AG-LIKE-01 Guest like redirects to login (authorization)', async ({ page, articlePath }) => {
+  test('AG-LIKE-01 Guest reaction redirects to login (authorization)', async ({ page, articlePath, writeAttempts }) => {
     await page.goto(articlePath, { waitUntil: 'load' });
-    const likeButton = page.getByTestId('btn-like');
-    await expect(likeButton).toBeVisible();
-    const before = (await likeButton.innerText()).trim();
-    await likeButton.click();
+    await react(page);
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByTestId('input-email')).toBeVisible();
-
-    // No like recorded: reopening the article shows the same count
-    await page.goto(articlePath, { waitUntil: 'load' });
-    await expect(page.getByTestId('btn-like')).toHaveText(before);
+    await expect(page.getByPlaceholder('Email', { exact: true })).toBeVisible();
+    expect(writeAttempts).toContainEqual({ operation: 'createReaction', errorCode: 'Unauthenticated' });
   });
 
-  test('AG-LIKE-02 Repeat guest like does not change count (negative)', async ({ page, articlePath }) => {
-    // Redirects every time in real Chrome (Jam 0116a0be); only the Playwright back-restored page misses it.
-    test.fixme(true, 'automation-only: history-restored article does not redirect reliably; manual check passes');
+  test('AG-LIKE-02 Reaction picker offers six emoji', async ({ page, articlePath }) => {
     await page.goto(articlePath, { waitUntil: 'load' });
-    const before = (await page.getByTestId('btn-like').innerText()).trim();
-    await page.getByTestId('btn-like').click();
-    await expect(page).toHaveURL(/\/login/);
-    await page.goBack({ waitUntil: 'load' });
-    await expect(page.getByTestId('btn-like')).toBeVisible();
-    await page.getByTestId('btn-like').click();
-    await expect(page).toHaveURL(/\/login/);
-
-    await page.goto(articlePath, { waitUntil: 'load' });
-    await expect(page.getByTestId('btn-like')).toHaveText(before);
+    await page.getByTestId('share-container').locator('button:has([data-qa-id="add-emoji"])').click();
+    const popup = page.getByTestId('reaction-popup-container');
+    await expect(popup.getByRole('button')).toHaveCount(6);
+    for (const emoji of ['❤️', '💡', '🤔', '😮', '😢', '😡']) await expect(popup.getByText(emoji), emoji).toBeVisible();
   });
 });

@@ -121,3 +121,59 @@ Defect candidates from the agent run, checked manually on 29 Nov 2026 (Jam https
 Re-confirmed existing findings: BUG-01 (AG-RPT-05, whitespace reason enables "Laporkan") and OBS-01 (AG-CMT-04, guest can type and send is enabled until the server rejects it).
 
 Prompts, human interventions and the comparison with Task B: [`agent-prompts.md`](agent-prompts.md#run-log--comparison-with-task-b).
+
+## 7. Re-run after the kumparan redesign (11 Dec 2026)
+
+kumparan replaced its web UI between the first execution and 11 Dec. Running the suite unchanged failed almost every web test (the smoke test included) because the old `data-qa-id`s were gone. Same result in a fresh copy of the repo and in the working copy with a saved session, so the cause was the site, not the setup.
+
+### What changed on the site
+
+| Area | Before (27-29 Nov) | Now (11 Dec) |
+|---|---|---|
+| Layouts | Separate desktop and m.kumparan.com markup | One component set on both (m.kumparan.com still serves mobile) |
+| Homepage | Headline carousel, trending block | Snap story shortcuts, breaking-news block, story cards |
+| Article actions | Like button with counter, comment counter, share row, breadcrumb | Floating action bar: emoji reaction, comment, WhatsApp, copy, share. No counters, no breadcrumb |
+| Comments | `/<publisher>/response/<slug>` page | Panel on the article. The old route redirects to `<article>?comment=1` |
+| Copy link | Short URL with `utm_medium=copy-to-clipboard&shareID` | Plain canonical article URL |
+| Search | Header input, results page with `story-result-card` | Overlay opened by the search icon; tabs Artikel/Topik/Video/Audio/kumparanPLUS/Pengguna; empty state "Tidak ditemukan hasil untuk ..." followed by recommendations |
+| Script-like keyword | Rendered as text | 403 block page from kumparan's WAF |
+| Login | `input-email`, `input-password`, "Harus diisi dengan format email" | Inputs without own id, "Format email salah" |
+| Report form | `input-report` textarea | Textarea without own id, rest unchanged |
+| Sidebar | Mobile only | Desktop and mobile, includes dark mode and company links |
+
+The site also returned 505 ("Aku memperbaiki diri dulu ya") for a few seconds at a time during the day. `page.goto` in the shared fixture now retries a 5xx answer twice.
+
+### Suite changes
+
+- Page objects in `tests/web/pages/` rewritten for the new markup. Specs keep their test case ids; titles changed where the feature changed (NAV-01, NAV-02, NAV-04, ART-03, ART-04, ART-10, CMT-01, CMT-02, SRC-03).
+- NAV-04 and NAV-05 now run on desktop too (desktop got the sidebar; dark mode toggle exists on both).
+- Clicks that the page ignores before hydration (burger menu, reaction picker, theme toggle, search tabs) are retried until the UI reacts, instead of adding waits.
+- `articlePath` discovery reads `/kumparannews` in a browser page; the channel HTML is rendered client-side now.
+- The mutation guard ignores kumparan telemetry posts (`sentry.`, `un.`, `ktracker.`), so `blockedMutations` only lists user writes.
+- All ten Task C specs were updated by hand against the new markup (the healer was not re-run). AG-LIKE-* now cover the reaction picker; AG-CMT-* the comment panel; AG-NAV-07 the snap carousel.
+
+### Results (11 Dec 2026, `WORKERS=1`)
+
+| Project | First pass | After fixes (failed tests re-run) |
+|---|---|---|
+| desktop-chrome (guest) | 31 passed, 6 failed | 37/37 passed |
+| mobile-android (guest) | 33 passed, 2 flaky, 2 failed | all passed |
+| mobile-iphone (guest) | 34 passed, 1 flaky, 2 failed | all passed |
+| agent-desktop + agent-mobile | 51 passed, 4 flaky, 10 failed, 59 skipped | all passed |
+| api | 21/21 passed | unchanged |
+
+First-pass failures were locator or timing issues in the updated tests, not product defects.
+
+**Not re-run:** logged-in tests (AUTH-10, ART-10, CMT-10, RPT-10, AUTH-12 logout). The saved session had expired and has to be re-imported from a normal browser (`node scripts/import-session.mjs`). ART-10 is parked with `test.fixme` until the logged-in reaction markup is checked, so it cannot leave a real reaction behind.
+
+### Defect status after the redesign
+
+| ID | Status on 11 Dec |
+|---|---|
+| BUG-01 | Still reproduces (spaces / line breaks enable "Laporkan") |
+| BUG-02 | Still reproduces ("Batal" on a directly opened report page goes to about:blank) |
+| BUG-03 | Not re-checked; the search box moved into an overlay |
+| BUG-04, BUG-07 | Not re-checked (need a logged-in session) |
+| BUG-05 | Fixed: the logo on `/channel/*` returns to the homepage. AG-NAV-03 now expects a pass |
+| BUG-06 | Partly fixed: `/report/story/<unknown>` shows "Maaf, halaman tidak ditemukan" but still answers 200 instead of 404 |
+| OBS-06 (new) | An empty search keyword navigates to bare `/search`, which is a 404 page |

@@ -45,16 +45,43 @@ Tokens expire/rotate: re-export right before a logged-in run. `npm run auth:save
 ## Run
 
 ```bash
+# run
 npm test                  # desktop + Android + iPhone + API
-npm run test:desktop
-npm run test:mobile
-npm run test:api
-npm run test:agent        # Playwright Agent generated tests
+npm run test:desktop      # web, Desktop Chrome 1440x900
+npm run test:mobile       # web, Pixel 7 + iPhone 14
+npm run test:api          # GraphQL API (GraphQLZero)
+npm run test:agent        # Playwright Agent generated tests (Task C)
 npm run test:logout       # destructive session test, run last
-npx playwright test --grep @smoke
 WORKERS=1 npm test        # low-memory machines
-npm run report            # open HTML report (traces on failures)
+
+# filter
+npx playwright test --grep @smoke                   # tags: @smoke @auth @session @search @report @comment @share @nav @authz @security @error
+npx playwright test --grep-invert @session          # skip logged-in tests
+npx playwright test -g "AUTH-06"                    # one test case by id
+npx playwright test --project=mobile-android        # one project
+npx playwright test --last-failed                   # re-run failures only
+
+# debug
+npx playwright test --ui                            # UI mode: timeline, DOM snapshots, watch
+npx playwright test --headed -g "NAV-02"            # watch the browser
+npx playwright test --debug -g "NAV-02"             # step through with the Inspector
+
+# report and traces
+npm run report                                      # HTML report (traces + screenshots kept on failure)
+npx playwright show-trace test-results/<test-folder>/trace.zip
+
+# codegen (always with a device or viewport: the default HeadlessChrome UA gets markup without data-qa-id)
+npx playwright codegen --viewport-size=1440,900 --test-id-attribute=data-qa-id https://kumparan.com
+npx playwright codegen --device="Pixel 7" --test-id-attribute=data-qa-id https://kumparan.com
+npx playwright codegen --load-storage=.auth/user.json --viewport-size=1440,900 https://kumparan.com
 ```
+
+### kumparan redesign (December 2026)
+
+kumparan shipped a new web UI after the first execution (27-29 Nov). On 11 Dec the suite was updated to it:
+desktop and m.kumparan.com now share one component set, like became an emoji reaction, comments open in a
+panel on the article, search moved into a header overlay, and several inputs lost their `data-qa-id`.
+What changed per test case is in `docs/execution-report.md` section 7.
 
 ## Projects
 
@@ -71,7 +98,7 @@ npm run report            # open HTML report (traces on failures)
 ## Safety rules built into the suite
 
 - Comments and reports are **never submitted**. An automatic fixture aborts every kumparan GraphQL mutation (`blockedMutations`).
-- The only write, like, is reverted in `finally`.
+- The only write, a reaction (formerly like), is reverted in `finally`.
 - Ads and analytics are blocked for stability. Share uses a stubbed `window.open`, so no external site is opened.
 
 ## Rebuild the test case sheet

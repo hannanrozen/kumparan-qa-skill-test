@@ -4,6 +4,9 @@ import { expect, type Locator, type Page } from '@playwright/test';
  * Shared helpers for every page object.
  * Locator priority: data-qa-id (via getByTestId, see testIdAttribute in config)
  * -> role/label/text -> scoped structural selector as a last resort.
+ *
+ * Since the December 2026 redesign, desktop (kumparan.com) and mobile (m.kumparan.com) share
+ * the same component library, so most locators are identical on both layouts.
  */
 export abstract class BasePage {
   constructor(readonly page: Page, readonly isMobile: boolean) {}
@@ -13,14 +16,27 @@ export abstract class BasePage {
     return scope.getByTestId(id).first();
   }
 
-  /** Main content container: "main-section" on desktop, "main-content" on the mobile site. */
+  /**
+   * Many icon buttons only carry the data-qa-id on the <img> inside them
+   * (e.g. <button><img data-qa-id="copy"></button>). This returns the clickable button.
+   */
+  iconButton(icon: string, scope: Page | Locator = this.page): Locator {
+    return scope.locator(`button:has([data-qa-id="${icon}"])`).first();
+  }
+
+  /** Main content container ("main-section" on both layouts). */
   get main(): Locator {
-    return this.qa(this.isMobile ? 'main-content' : 'main-section');
+    return this.qa('main-section');
+  }
+
+  get header(): Locator {
+    return this.page.locator('header').first();
   }
 
   async open(path: string) {
-    // Wait for "load" (third-party ads are blocked, so it fires in ~1s): clicking before the
+    // Wait for "load" (third-party ads are blocked, so it fires quickly): clicking before the
     // client bundle hydrates makes React miss events and lets forms submit natively.
+    // (page.goto retries transient 5xx answers, see the page fixture)
     const response = await this.page.goto(path, { waitUntil: 'load' });
     await this.dismissOverlays();
     return response;

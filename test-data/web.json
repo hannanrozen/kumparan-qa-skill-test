@@ -14,11 +14,12 @@
   "reportOtherMaxLength": 80,
   "messages": {
     "required": "Tidak boleh kosong",
-    "emailFormat": "Harus diisi dengan format email",
+    "emailFormat": "Format email salah",
     "passwordMin": "Minimal 8 karakter",
     "copySuccess": "URL berhasil disalin",
     "notFound": "Maaf, halaman tidak ditemukan",
-    "searchEmpty": "Story tidak ditemukan",
-    "noComment": "Belum ada komentar"
+    "searchEmpty": "Tidak ditemukan hasil untuk",
+    "noComment": "Belum ada komentar",
+    "loginRequired": "Login dulu biar bisa komen"
   }
 }

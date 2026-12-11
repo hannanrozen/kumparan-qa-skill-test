@@ -134,3 +134,7 @@ Run date: 28 Nov 2026. Results and defect candidates are in [execution-report.md
 | Human effort | Exploration + writing | Prompting, 2 config/infra fixes, cleanup, 1 safety correction, review |
 
 In short, the agents covered more scenarios and found real issues (2 of 3 candidates confirmed; the third was an automation artefact the healer mislabelled as a product defect, which is why every `test.fail()` from an agent is checked by hand), but needed a human for setup problems, file cleanup and one safety regression (the guard scope). Their specs duplicate locators across files, so for long-term maintenance the Task B Page Object suite stays the primary one and the agent specs serve as broad exploratory regression.
+
+### Update after the kumparan redesign (11 Dec 2026)
+
+kumparan replaced its web UI after this run, and most agent specs failed on missing `data-qa-id`s. The ten specs were updated by hand rather than by re-running the healer: the change was a full redesign, not drift, and new flows (reaction picker, comment panel, search overlay) needed new assertions that the healer would not invent. Plan ids are unchanged; where a feature disappeared the test now covers its replacement (see `docs/execution-report.md` section 7).

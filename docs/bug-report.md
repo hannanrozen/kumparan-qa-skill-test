@@ -9,13 +9,14 @@ Evidence: `docs/evidence/` (screenshots) and the Playwright HTML report (`npx pl
 | BUG-02 | "Batal" on a directly opened report page takes the user to a blank page | Medium | P2 | Desktop + Mobile | Open | RPT-09 (`test.fail`) |
 | BUG-03 | Pressing Enter in search before the page finishes loading reloads the homepage instead of searching | Low | P3 | Desktop + Mobile | Open | Exploratory (repro script, mobile probe) |
 | BUG-04 | Empty or whitespace-only comments are accepted and published | Medium | P2 | Desktop + Mobile | Open | CMT-11 (found by accident, see Incident note) |
-| BUG-05 | Header logo does nothing on channel pages | Low | P3 | Desktop | Open | AG-NAV-03 (`test.fail`, Task C) |
-| BUG-06 | Report page for an unknown story stays blank instead of showing "not found" | Low | P3 | Desktop | Open | AG-404-03 (Task C) |
+| BUG-05 | Header logo does nothing on channel pages | Low | P3 | Desktop | Fixed (verified 11 Dec) | AG-NAV-03 (now expects pass) |
+| BUG-06 | Report page for an unknown story stays blank instead of showing "not found" | Low | P3 | Desktop | Partly fixed 11 Dec: message shown, status still 200 | AG-404-03 (Task C) |
 | OBS-01 | Guest can type a whole comment and only learns about login after pressing send | Low (UX) | P3 | Desktop + Mobile | Suggestion | CMT-04 |
 | OBS-02 | Whitespace-only search keyword is not trimmed | Low | P3 | Desktop + Mobile | Suggestion | SRC-05 |
 | BUG-07 | Rapid like taps on mobile leave the story liked while the button shows unliked | Low | P3 | Mobile | Open (seen once) | ART-12 (probe) |
 | OBS-05 | Rapid like/unlike clicks send duplicate mutations | Low | P3 | Desktop | Suggestion | ART-12 (manual) |
 | OBS-04 | Deleted comments stay in the counter and as named "Komentar dihapus" placeholders | Low | P3 | Desktop + Mobile | Suggestion | - |
+| OBS-06 | Empty search keyword navigates to bare `/search`, a 404 page (found 11 Dec) | Low | P3 | Desktop | Suggestion | AG-SRCH-04 |
 | OBS-03 | Default headless user agent is served markup without `data-qa-id` | Info (test infra) | - | All | Workaround in config | - |
 | OBS-API-01 | GraphQLZero returns an object of nulls for a non-existent id instead of `null` | Info | - | API | Documented | GQL-N07 |
 

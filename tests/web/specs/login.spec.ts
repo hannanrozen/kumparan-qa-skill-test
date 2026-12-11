@@ -54,14 +54,14 @@ test.describe('Login page - guest @auth', () => {
   test('AUTH-06 password visibility can be toggled', async ({ login }) => {
     await login.password.fill('SecretPass1');
     await expect(login.password).toHaveAttribute('type', 'password');
-    await expect(login.iconShow).toBeVisible();
+    await expect(login.iconHidden).toBeVisible();
     await login.togglePassword.click();
     await expect(login.password).toHaveAttribute('type', 'text');
     await expect(login.password).toHaveValue('SecretPass1');
-    await expect(login.iconHide).toBeVisible();
+    await expect(login.iconShown).toBeVisible();
     await login.togglePassword.click();
     await expect(login.password).toHaveAttribute('type', 'password');
-    await expect(login.iconShow).toBeVisible();
+    await expect(login.iconHidden).toBeVisible();
   });
 });
 
@@ -86,6 +86,6 @@ test.describe('Login entry point @auth', () => {
     await expect(entry).toBeVisible();
     await entry.click();
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByTestId('input-email')).toBeVisible();
+    await expect(page.getByPlaceholder('Email', { exact: true })).toBeVisible();
   });
 });

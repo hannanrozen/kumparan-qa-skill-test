@@ -18,43 +18,40 @@ test.describe('Logged-in user @auth @session', () => {
     test.skip(!sessionAccepted, EXPIRED_SESSION_REASON);
   });
 
-  test('AUTH-10 saved session shows the user as logged in', async ({ home, page, isMobile }) => {
+  test('AUTH-10 saved session shows the user as logged in', async ({ home, isMobile }) => {
     await home.goto();
     if (isMobile) {
       // user state loads asynchronously after hydration; reopen the sidebar until it reflects it
       await expect(async () => {
         await home.page.reload({ waitUntil: 'load' });
-        await home.openMobileMenu();
-        await expect(page.getByTestId('label-text-masuk')).toBeHidden({ timeout: 5_000 });
+        await home.openMenu();
+        await expect(home.sidebarLogin).toHaveCount(0, { timeout: 5_000 });
       }).toPass({ timeout: 40_000 });
     } else {
-      await expect(home.desktopLoginButton).toHaveCount(0);
+      await expect(home.desktopLoginButton).toHaveCount(0, { timeout: 15_000 });
     }
   });
 
   test.describe('state changes', () => {
     test.use({ allowMutations: true });
 
-  test('ART-10 like then unlike updates the counter @state', async ({ article, articlePath }) => {
-    await article.goto(articlePath);
-    const wasLiked = await article.isLiked();
-    test.skip(wasLiked, 'Account already likes this story; skip rather than change real data');
-    // The count rendered right after load can briefly show a cached value, so compare the two
-    // settled states (liked vs unliked) instead of trusting the first number on the page.
-    let likedCount = 0;
-    try {
-      await article.setLiked(true);
-      likedCount = await article.likeCount();
-      expect(likedCount).toBeGreaterThanOrEqual(1);
-    } finally {
-      // cleanup: always return the shared production data to its original state
-      await article.setLiked(false);
-    }
-    await expect.poll(() => article.likeCount()).toBe(likedCount - 1);
-    // persisted: after reload the story is still not liked by this account
-    await article.page.reload({ waitUntil: 'load' });
-    await expect.poll(() => article.isLiked(), { timeout: 10_000 }).toBe(false);
-  });
+    test('ART-10 react then remove the reaction @state', async ({ article, articlePath }) => {
+      // The reaction markup for a logged-in account has not been verified since the Dec 2026 redesign
+      // (the saved session had expired). Kept disabled so a wrong state check can never leave a real reaction behind.
+      test.fixme(true, 'Pending verification of logged-in reaction markup; re-enable after importing a fresh session');
+      await article.goto(articlePath);
+      const wasReacted = await article.isReacted();
+      test.skip(wasReacted, 'Account already reacted to this story; skip rather than change real data');
+      try {
+        await article.setReacted(true);
+      } finally {
+        // cleanup: always return the shared production data to its original state
+        await article.setReacted(false);
+      }
+      // persisted: after reload the story has no reaction from this account
+      await article.page.reload({ waitUntil: 'load' });
+      await expect.poll(() => article.isReacted(), { timeout: 10_000 }).toBe(false);
+    });
   });
 
   test('CMT-10 logged-in user can type a comment and send becomes available', async ({ article, comment, articlePath }) => {

@@ -3,68 +3,98 @@ import { BasePage } from './BasePage';
 
 export class HomePage extends BasePage {
   get logo() { return this.qa('hd-logo'); }
-  get headlineCards() { return this.page.getByTestId('headline-card'); }
-  /** Desktop shows a trending block on the page; mobile exposes it as a "Trending" shortcut in the top bar. */
-  get trending() { return this.qa(this.isMobile ? 'nb-trending' : 'trending-section'); }
 
-  // desktop header
-  get desktopSearchInput() { return this.qa('input-search'); }
-  get desktopLoginButton() { return this.qa('hd-login'); }
-  get desktopCreateStory() { return this.qa('create-story'); }
+  /** Story cards on the homepage: big "hero" cards on desktop, list cards on mobile. */
+  get storyCards() {
+    return this.page.locator('[data-qa-id="hero-media-card-story"], [data-qa-id="listicle-media-card-story"]');
+  }
+  /** Round "snap" story shortcuts at the top of the homepage (Breaking News, channels...). */
+  get snapStories() { return this.page.getByTestId('snap-container'); }
+  /** Pinned breaking-news / live-update block. */
+  get breakingNews() { return this.qa('compratment-breakingnews'); }
 
-  // mobile header + sidebar
+  // header (same component on both layouts)
   get burgerMenu() { return this.qa('burger-menu'); }
-  get mobileSearchIcon() { return this.qa('hd-search'); }
+  get searchButton() { return this.page.locator('button[data-qa-id="search"]').first(); }
+  /**
+   * The search box only exists after the search button opens the overlay (a portal outside <header>).
+   * The <input> has no attributes at all, so it is found next to its magnifier icon.
+   */
+  get searchInput() { return this.page.locator('div:has(> div > img[data-qa-id="search"]) > input').first(); }
+  /** Desktop header shows "Masuk"; mobile hides it in the sidebar. */
+  get desktopLoginButton() { return this.header.getByRole('link', { name: 'Masuk', exact: true }); }
+  get desktopCreateStory() { return this.header.getByRole('link', { name: 'Buat Tulisan', exact: true }); }
+  get desktopThemeToggle() { return this.iconButton('moon', this.header); }
+
+  // sidebar (opened by the burger menu on both layouts)
   get sidebarClose() { return this.qa('close-sidebar'); }
-  get sidebarLogin() { return this.qa('anchor-login-wrapper'); }
+  get sidebarLogin() { return this.page.locator('a[href="/login"]').filter({ hasText: /^Masuk$/ }).last(); }
+  get sidebarDarkMode() { return this.qa('label-list-item-dark-mode'); }
+  get appVersion() { return this.qa('app-version'); }
 
   async goto() {
     await this.open('/');
     await expect(this.logo).toBeVisible();
   }
 
-  /** First article link on the homepage headline carousel. */
-  firstHeadlineLink(): Locator {
-    return this.headlineCards.first().locator('a[href]').first();
+  /** Title link of the first story card (the image link is a sibling and has no text). */
+  firstStoryLink(): Locator {
+    return this.storyCards.first().locator('a[href]:has([data-qa-id="media-card-title"])').first();
   }
 
-  /** The visible headline text of the first card; image overlays can cover the anchor itself. */
-  firstHeadlineTitle(): Locator {
-    return this.headlineCards.first().getByTestId('title').first();
+  firstStoryTitle(): Locator {
+    return this.storyCards.first().getByTestId('media-card-title').first();
   }
 
-  async openMobileMenu() {
-    await this.burgerMenu.click();
-    await expect(this.sidebarClose).toBeInViewport();
+  async openMenu() {
+    // right after "load" the burger may not be wired yet and swallows the click: retry until it opens
+    await expect(async () => {
+      if (!(await this.sidebarClose.isVisible())) await this.burgerMenu.click();
+      await expect(this.sidebarClose).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
   }
 
-  /** Channel entry inside the mobile sidebar, e.g. "news" -> data-qa-id="label-list-item-news". */
-  mobileMenuItem(name: string) {
+  async closeMenu() {
+    await this.sidebarClose.click();
+    // the sidebar is unmounted when closed
+    await expect(this.sidebarClose).toBeHidden();
+  }
+
+  /** Sidebar entry, e.g. "news" -> data-qa-id="label-list-item-news". */
+  menuItem(name: string) {
     return this.qa(`label-list-item-${name.toLowerCase()}`);
   }
 
-  /** Channel link inside the desktop header navigation (no data-qa-id on these links). */
-  desktopChannelLink(name: string) {
-    return this.qa('header-section').getByRole('link', { name, exact: true });
+  /** Channel link inside the header sub-navigation (no data-qa-id on these links). */
+  channelLink(name: string) {
+    return this.qa('first-sub-navbar').getByRole('link', { name, exact: true });
   }
 
-  /** Opens the search UI and submits a keyword for both layouts. */
+  /** Opens the search overlay and submits a keyword (same flow on both layouts). */
   async search(keyword: string) {
-    if (this.isMobile) {
-      await this.mobileSearchIcon.click();
-      await expect(this.page).toHaveURL(/\/search/);
-    }
-    const input = this.qa('input-search');
-    await input.fill(keyword);
-    await input.press('Enter');
+    await this.searchButton.click();
+    await expect(this.searchInput).toBeVisible();
+    await this.searchInput.fill(keyword);
+    await this.searchInput.press('Enter');
   }
 
-  /** True when the header shows a guest call-to-action ("Masuk"). */
+  /** Guest call-to-action: header "Masuk" on desktop, sidebar "Masuk" on mobile. */
   async loginEntryPoint(): Promise<Locator> {
     if (this.isMobile) {
-      await this.openMobileMenu();
+      await this.openMenu();
       return this.sidebarLogin;
     }
     return this.desktopLoginButton;
+  }
+
+  /** Toggles dark mode: header moon icon on desktop, sidebar item on mobile. */
+  async toggleTheme() {
+    if (this.isMobile) {
+      await this.openMenu();
+      await this.sidebarDarkMode.click();
+      if (await this.sidebarClose.isVisible()) await this.closeMenu();
+    } else {
+      await this.desktopThemeToggle.click();
+    }
   }
 }
