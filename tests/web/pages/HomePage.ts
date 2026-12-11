@@ -72,8 +72,11 @@ export class HomePage extends BasePage {
 
   /** Opens the search overlay and submits a keyword (same flow on both layouts). */
   async search(keyword: string) {
-    await this.searchButton.click();
-    await expect(this.searchInput).toBeVisible();
+    // the search icon can ignore a click made before hydration: retry until the overlay opens
+    await expect(async () => {
+      if (!(await this.searchInput.isVisible())) await this.searchButton.click();
+      await expect(this.searchInput).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     await this.searchInput.fill(keyword);
     await this.searchInput.press('Enter');
   }

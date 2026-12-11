@@ -6,9 +6,17 @@ import { test, expect } from '../web/fixtures/test';
 // Dec 2026 redesign: the search box lives in a header overlay (opened by the search icon, no data-qa-id
 // on the input); results are list cards that load a few seconds after "load".
 const RESULTS = 25_000;
-const submitSearch = async (page: Page, keyword: string) => {
-  await page.locator('button[data-qa-id="search"]').click();
+const openSearch = async (page: Page) => {
   const input = page.locator('div:has(> div > img[data-qa-id="search"]) > input').first();
+  // the search icon can ignore a click made before hydration: retry until the overlay opens
+  await expect(async () => {
+    if (!(await input.isVisible())) await page.locator('button[data-qa-id="search"]').click();
+    await expect(input).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
+  return input;
+};
+const submitSearch = async (page: Page, keyword: string) => {
+  const input = await openSearch(page);
   await input.fill(keyword);
   await input.press('Enter');
 };
@@ -52,9 +60,11 @@ test.describe('Search', () => {
 
   test('AG-SRCH-04 Empty query (boundary)', async ({ page }) => {
     await page.goto('/', { waitUntil: 'load' });
-    await page.locator('button[data-qa-id="search"]').click();
-    const input = page.locator('div:has(> div > img[data-qa-id="search"]) > input').first();
-    await input.press('Enter');
+    const input = await openSearch(page);
+    await expect(async () => {
+      await input.press('Enter', { timeout: 3_000 });
+      await expect(page).toHaveURL(/\/search$/, { timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     // OBS-06: an empty keyword navigates to bare /search, which is a 404 page since the redesign
     await expect(page).toHaveURL(/\/search$/);
     await expect(page.getByText('Maaf, halaman tidak ditemukan')).toBeVisible();

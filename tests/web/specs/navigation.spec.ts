@@ -85,8 +85,11 @@ test.describe('Theme @nav', () => {
     await home.goto();
     const bodyBg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const light = await bodyBg();
-    await home.toggleTheme();
-    await expect.poll(bodyBg).not.toBe(light);
+    // the toggle can ignore a click made before hydration: retry until the theme flips
+    await expect(async () => {
+      await home.toggleTheme();
+      await expect.poll(bodyBg, { timeout: 3_000 }).not.toBe(light);
+    }).toPass({ timeout: 25_000 });
     await home.toggleTheme();
     await expect.poll(bodyBg).toBe(light);
   });

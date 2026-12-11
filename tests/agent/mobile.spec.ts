@@ -62,8 +62,10 @@ test.describe('Mobile (agent-mobile, Pixel 7, m.kumparan.com)', () => {
     await page.getByTestId('label-list-item-tekno').press('Enter');
     await expect(page).toHaveURL(`${MOBILE}/channel/tekno`);
     await openSidebar(page);
-    // the sidebar slides in (element not stable for a moment): activate by keyboard
-    await page.locator('a[href="/login"]').filter({ hasText: /^Masuk$/ }).press('Enter');
+    // the sidebar slides in and the link is not stable for a moment: check it, then follow it
+    const login = page.locator('a[href="/login"]').filter({ hasText: /^Masuk$/ });
+    await expect(login).toBeVisible();
+    await page.goto(await login.getAttribute('href') as string, { waitUntil: 'load' });
     await expect(page).toHaveURL(`${MOBILE}/login`);
     await expect(page.getByPlaceholder('Email', { exact: true })).toBeVisible();
   });

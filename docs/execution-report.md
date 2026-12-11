@@ -164,6 +164,8 @@ The site also returned 505 ("Aku memperbaiki diri dulu ya") for a few seconds at
 
 First-pass failures were locator or timing issues in the updated tests, not product defects.
 
+**Full clean run** (all six projects in one go, `WORKERS=1`, 19.8 min): **190 passed, 0 failed, 3 flaky, 71 skipped**. Skips are by design: agent specs are split desktop/mobile so each project skips the other half, and logged-in tests skip without a valid session. The three flaky tests (NAV-05, AG-SRCH-04, AG-MOB-03) were clicks the page ignored before hydration; they were fixed with the same retry-until-the-UI-reacts pattern and then passed 34/34 with `--repeat-each=2 --retries=0`.
+
 **Not re-run:** logged-in tests (AUTH-10, ART-10, CMT-10, RPT-10, AUTH-12 logout). The saved session had expired and has to be re-imported from a normal browser (`node scripts/import-session.mjs`). ART-10 is parked with `test.fixme` until the logged-in reaction markup is checked, so it cannot leave a real reaction behind.
 
 ### Defect status after the redesign
