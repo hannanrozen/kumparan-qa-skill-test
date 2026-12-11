@@ -107,6 +107,8 @@ This breaks the brief's "do not submit comments" rule, so it is reported openly.
 
 **Evidence:** Jam recording https://jam.dev/c/0116a0be-dc37-4eea-90ea-cb1f01a3a5d1 (from about 3:45: ~30 logo clicks on `/channel/tekno`, then `/channel/bisnis`, each leaving the URL unchanged; the same logo on `/trending` and `/search` goes to `/`).
 
+**Retest 11 Dec 2026 (after kumparan's redesign): Fixed.** On `/channel/tekno` the logo now opens `https://kumparan.com/`. AG-NAV-03 was switched from `test.fail` to a normal pass expectation and passes on agent-desktop.
+
 ---
 
 ## BUG-06: Report page for an unknown story stays blank instead of showing "not found"
@@ -122,6 +124,8 @@ This breaks the brief's "do not submit comments" rule, so it is reported openly.
 **Expected:** The not-found page ("Maaf, halaman tidak ditemukan") with status 404, as shown for an unknown article URL.
 
 **Evidence:** Jam recording https://jam.dev/c/0116a0be-dc37-4eea-90ea-cb1f01a3a5d1 (from about 4:57).
+
+**Retest 11 Dec 2026 (after kumparan's redesign): Partly fixed.** `/report/story/tidak-ada` now shows "Maaf, halaman tidak ditemukan" instead of an endless loading state, but the response status is still **200** (an unknown article or `/kumparannews/response/<unknown>` correctly returns 404). Remaining issue: the wrong status lets crawlers and monitoring treat the page as valid. AG-404-03 pins the current behaviour (200, no report form).
 
 ---
 
@@ -163,7 +167,22 @@ After a user deletes their own comment, the list shows "Komentar dihapus" under 
 A guest can focus the comment box and type a complete comment. Only after pressing send is the guest redirected to `/login`, and the typed text is lost. **Suggestion:** show a "Masuk untuk berkomentar" prompt on focus, or keep the draft through login.
 
 ## OBS-02: Whitespace-only search keyword is not trimmed
-Searching `"   "` navigates to `/search/%20%20%20`. **Suggestion:** trim the keyword and ignore empty searches, as an empty keyword already does (`/search`).
+Searching `"   "` navigates to `/search/%20%20%20`. **Suggestion:** trim the keyword and ignore empty searches. (Retest 11 Dec: an empty keyword itself now leads to a 404, see OBS-06.)
+
+## OBS-06: Empty search keyword opens a 404 page
+
+**Severity:** Low (UX). **Platform:** Desktop (kumparan.com), seen after the December 2026 redesign. **Found by:** AG-SRCH-04 while updating the suite on 11 Dec 2026.
+
+**Steps to reproduce**
+1. Open `https://kumparan.com/` as a guest and wait for the page to load.
+2. Click the search icon in the header.
+3. Leave the search box empty and press **Enter**.
+
+**Actual:** The browser navigates to `https://kumparan.com/search`, which shows the not-found page "Maaf, halaman tidak ditemukan" (`/search` answers 404).
+**Expected:** Nothing happens (the overlay stays open), or a search landing page with popular keywords is shown. Before the redesign an empty keyword stayed on a working `/search` page.
+
+**Evidence:** Automated: AG-SRCH-04 (`tests/agent/search.spec.ts`) pins the current behaviour. Direct check: `curl -s -o /dev/null -w "%{http_code}" https://kumparan.com/search` returns 404.
+**Suggestion:** ignore Enter while the keyword is empty or whitespace-only, and trim the keyword before navigating (also covers OBS-02).
 
 ## OBS-03: Headless default user agent receives different markup (automation note)
 Playwright's default `HeadlessChrome` user agent receives a page without any `data-qa-id` attributes. Device descriptors (`Desktop Chrome`, `Pixel 7`, `iPhone 14`) carry a regular UA and receive the normal markup. All projects in `playwright.config.ts` spread a descriptor for this reason. This is not a product defect, but a CI job that runs with a custom UA would lose every locator.
